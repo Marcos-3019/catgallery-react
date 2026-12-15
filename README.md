@@ -40,4 +40,4 @@ Los datos e imágenes se obtienen de [The Cat API](https://thecatapi.com/). Las 
 
 ## Autor
 
-Proyecto académico de React.
+Marcos Santos Moreno.
