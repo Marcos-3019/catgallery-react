@@ -1,7 +1,10 @@
 
 const { useEffect, useMemo, useRef, useState } = React;
 
-const API_BASE = "https://api.thecatapi.com/v1";
+// API protegida mediante Cloudflare Worker.
+const API_BASE =
+  "https://catgallery-api.marcossantosmoreno79.workers.dev";
+
 const FAVORITES_KEY = "catgallery-favorites-v1";
 
 const BREED_ALIASES = {
@@ -31,54 +34,116 @@ function normalizeText(value) {
 function getSearchTerms(value) {
   const term = normalizeText(value.trim());
   if (!term) return [];
+
   return [term, BREED_ALIASES[term]].filter(Boolean);
 }
 
 function findBreedIds(searchValue, breeds, selectedBreed = "") {
   const terms = getSearchTerms(searchValue);
+
   if (!terms.length) return selectedBreed;
 
-  const matchingIds = breeds.filter(breed => {
-    const searchable = normalizeText([
-      breed.name,
-      breed.id,
-      breed.temperament,
-      breed.description,
-      breed.origin
-    ].filter(Boolean).join(" "));
+  const matchingIds = breeds
+    .filter(breed => {
+      const searchable = normalizeText([
+        breed.name,
+        breed.id,
+        breed.temperament,
+        breed.description,
+        breed.origin
+      ].filter(Boolean).join(" "));
 
-    return terms.some(term => searchable.includes(term));
-  }).map(breed => breed.id);
+      return terms.some(term => searchable.includes(term));
+    })
+    .map(breed => breed.id);
 
   return selectedBreed
     ? matchingIds.filter(id => id === selectedBreed).join(",")
     : matchingIds.join(",");
 }
 
+// Descripciones variadas para las fotografías.
 const CAT_COPY = [
-  { title: "Mirada curiosa", description: "Siempre parece estar descubriendo algo nuevo." },
-  { title: "Pequeño explorador", description: "Listo para investigar cada rincón de la casa." },
-  { title: "Rey del sofá", description: "Un experto en encontrar el lugar más cómodo." },
-  { title: "Dulce compañero", description: "De esos felinos que alegran cualquier momento." },
-  { title: "Bigotes con encanto", description: "Una combinación irresistible de ternura y carácter." },
-  { title: "Elegancia felina", description: "Tiene ese estilo natural que no pasa desapercibido." },
-  { title: "Aventurero de cuatro patas", description: "Su próxima aventura puede empezar en cualquier sitio." },
-  { title: "Pequeña estrella", description: "No necesita hacer nada especial para llamar la atención." },
-  { title: "Experto en siestas", description: "Domina el arte de descansar como nadie." },
-  { title: "Espíritu juguetón", description: "Parece que siempre está a punto de empezar a jugar." },
-  { title: "Belleza de bigotes", description: "Una mirada y un porte difíciles de olvidar." },
-  { title: "Guardián de la casa", description: "Observa el mundo con toda la tranquilidad del experto." },
-  { title: "Encanto misterioso", description: "Detrás de esos ojos se esconde mucha personalidad." },
-  { title: "Amigo inseparable", description: "Un compañero perfecto para compartir buenos ratos." },
-  { title: "Maestro del descanso", description: "Ha convertido la comodidad en todo un estilo de vida." },
-  { title: "Curiosidad sin límites", description: "Cada pequeño detalle merece toda su atención." },
-  { title: "Una estrella felina", description: "Su presencia convierte cualquier fotografía en especial." },
-  { title: "Dosis de ternura", description: "Una cara capaz de sacarte una sonrisa al instante." }
+  {
+    title: "Mirada curiosa",
+    description: "Siempre parece estar descubriendo algo nuevo."
+  },
+  {
+    title: "Pequeño explorador",
+    description: "Listo para investigar cada rincón de la casa."
+  },
+  {
+    title: "Rey del sofá",
+    description: "Un experto en encontrar el lugar más cómodo."
+  },
+  {
+    title: "Dulce compañero",
+    description: "De esos felinos que alegran cualquier momento."
+  },
+  {
+    title: "Bigotes con encanto",
+    description: "Una combinación irresistible de ternura y carácter."
+  },
+  {
+    title: "Elegancia felina",
+    description: "Tiene ese estilo natural que no pasa desapercibido."
+  },
+  {
+    title: "Aventurero de cuatro patas",
+    description: "Su próxima aventura puede empezar en cualquier sitio."
+  },
+  {
+    title: "Pequeña estrella",
+    description: "No necesita hacer nada especial para llamar la atención."
+  },
+  {
+    title: "Experto en siestas",
+    description: "Domina el arte de descansar como nadie."
+  },
+  {
+    title: "Espíritu juguetón",
+    description: "Parece que siempre está a punto de empezar a jugar."
+  },
+  {
+    title: "Belleza de bigotes",
+    description: "Una mirada y un porte difíciles de olvidar."
+  },
+  {
+    title: "Guardián de la casa",
+    description: "Observa el mundo con toda la tranquilidad del experto."
+  },
+  {
+    title: "Encanto misterioso",
+    description: "Detrás de esos ojos se esconde mucha personalidad."
+  },
+  {
+    title: "Amigo inseparable",
+    description: "Un compañero perfecto para compartir buenos ratos."
+  },
+  {
+    title: "Maestro del descanso",
+    description: "Ha convertido la comodidad en todo un estilo de vida."
+  },
+  {
+    title: "Curiosidad sin límites",
+    description: "Cada pequeño detalle merece toda su atención."
+  },
+  {
+    title: "Una estrella felina",
+    description: "Su presencia convierte cualquier fotografía en especial."
+  },
+  {
+    title: "Dosis de ternura",
+    description: "Una cara capaz de sacarte una sonrisa al instante."
+  }
 ];
 
 function readFavorites() {
   try {
-    const saved = JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]");
+    const saved = JSON.parse(
+      localStorage.getItem(FAVORITES_KEY) || "[]"
+    );
+
     return Array.isArray(saved) ? saved : [];
   } catch {
     return [];
@@ -87,6 +152,7 @@ function readFavorites() {
 
 function getCatCopy(cat, breed) {
   const id = String(cat?.id || "cat");
+
   const seed = Array.from(id).reduce(
     (total, character) => total + character.charCodeAt(0),
     0
@@ -111,64 +177,117 @@ function getCatCopy(cat, breed) {
   };
 }
 
-async function fetchBreeds() {
-  const response = await fetch(`${API_BASE}/breeds`);
+// Todas las peticiones pasan por Cloudflare Worker.
+async function apiRequest(path, params = {}, signal) {
+  const query = new URLSearchParams(params);
+
+  const url = `${API_BASE}${path}${
+    query.toString() ? `?${query.toString()}` : ""
+  }`;
+
+  const response = await fetch(url, {
+    method: "GET",
+    signal,
+    headers: {
+      Accept: "application/json"
+    }
+  });
 
   if (!response.ok) {
-    throw new Error("No se ha podido obtener el listado de razas.");
+    if (response.status === 403) {
+      throw new Error(
+        "Cloudflare ha rechazado la petición. Comprueba la clave CAT_API_KEY del Worker."
+      );
+    }
+
+    if (response.status === 404) {
+      throw new Error(
+        `La ruta ${path} no existe en Cloudflare Worker.`
+      );
+    }
+
+    throw new Error(
+      `Error al consultar el servidor (${response.status}).`
+    );
   }
 
-  const data = await response.json();
+  return response.json();
+}
+
+async function fetchBreeds(signal) {
+  const data = await apiRequest("/breeds", {}, signal);
 
   if (!Array.isArray(data)) {
     throw new Error("El listado de razas recibido no es válido.");
   }
 
-  return data.sort((a, b) => a.name.localeCompare(b.name, "es"));
+  return data.sort((a, b) =>
+    a.name.localeCompare(b.name, "es")
+  );
 }
 
 function App() {
   const [cats, setCats] = useState([]);
   const [breeds, setBreeds] = useState([]);
   const [favorites, setFavorites] = useState(readFavorites);
+
   const [selectedBreed, setSelectedBreed] = useState("");
   const [search, setSearch] = useState("");
   const [view, setView] = useState("gallery");
+
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+
   const [error, setError] = useState("");
   const [breedError, setBreedError] = useState("");
+
   const [selectedCat, setSelectedCat] = useState(null);
   const [page, setPage] = useState(0);
 
   const requestId = useRef(0);
 
+  // Guardar favoritos en el navegador.
   useEffect(() => {
     try {
-      localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+      localStorage.setItem(
+        FAVORITES_KEY,
+        JSON.stringify(favorites)
+      );
     } catch {
-      // La galería sigue funcionando sin almacenamiento local.
+      // La aplicación sigue funcionando sin almacenamiento local.
     }
   }, [favorites]);
 
-  async function loadBreeds() {
+  // Cargar razas desde Cloudflare.
+  async function loadBreeds(signal) {
     setBreedError("");
 
     try {
-      const data = await fetchBreeds();
+      const data = await fetchBreeds(signal);
       setBreeds(data);
-    } catch {
+    } catch (error) {
+      if (error.name === "AbortError") return;
+
       setBreedError(
-        "No se ha podido cargar el listado de razas. Comprueba tu conexión y vuelve a intentarlo."
+        error.message ||
+        "No se ha podido cargar el listado de razas."
       );
     }
   }
 
   useEffect(() => {
-    loadBreeds();
+    const controller = new AbortController();
+
+    loadBreeds(controller.signal);
+
+    return () => controller.abort();
   }, []);
 
-  async function loadCats({ reset = false, breedIds = "" } = {}) {
+  // Cargar fotografías desde Cloudflare.
+  async function loadCats({
+    reset = false,
+    breedIds = ""
+  } = {}) {
     const currentRequest = ++requestId.current;
 
     if (reset) {
@@ -180,43 +299,44 @@ function App() {
 
     const nextPage = reset ? 0 : page + 1;
 
-    const params = new URLSearchParams({
+    const params = {
       limit: "18",
       page: String(nextPage),
       order: "ASC",
       has_breeds: "1"
-    });
+    };
 
     if (breedIds) {
-      params.set("breed_ids", breedIds);
+      params.breed_ids = breedIds;
     }
 
     try {
-      const response = await fetch(
-        `${API_BASE}/images/search?${params.toString()}`
+      const data = await apiRequest(
+        "/images/search",
+        params
       );
 
-      if (!response.ok) {
-        throw new Error(
-          "The Cat API no ha podido entregar las fotografías. Inténtalo de nuevo."
-        );
-      }
-
-      const data = await response.json();
-
       if (!Array.isArray(data)) {
-        throw new Error("La respuesta de The Cat API no es válida.");
+        throw new Error(
+          "La respuesta de fotografías no es válida."
+        );
       }
 
       if (currentRequest !== requestId.current) return;
 
-      setCats(current => reset ? data : [...current, ...data]);
+      setCats(current =>
+        reset ? data : [...current, ...data]
+      );
+
       setPage(nextPage);
       setError("");
 
     } catch (error) {
       if (currentRequest === requestId.current) {
-        setError(error.message || "No se han podido cargar las fotografías.");
+        setError(
+          error.message ||
+          "No se han podido cargar las fotografías."
+        );
       }
     } finally {
       if (currentRequest === requestId.current) {
@@ -226,6 +346,7 @@ function App() {
     }
   }
 
+  // Actualizar galería al cambiar búsqueda o raza.
   useEffect(() => {
     if (view !== "gallery") {
       requestId.current += 1;
@@ -235,7 +356,11 @@ function App() {
     const timeout = window.setTimeout(() => {
       loadCats({
         reset: true,
-        breedIds: findBreedIds(search, breeds, selectedBreed)
+        breedIds: findBreedIds(
+          search,
+          breeds,
+          selectedBreed
+        )
       });
     }, search.trim() ? 400 : 0);
 
@@ -248,9 +373,12 @@ function App() {
     setView("gallery");
   }
 
+  // Añadir o quitar favoritos.
   function toggleFavorite(cat) {
     setFavorites(current => {
-      const exists = current.some(item => item.id === cat.id);
+      const exists = current.some(
+        item => item.id === cat.id
+      );
 
       return exists
         ? current.filter(item => item.id !== cat.id)
@@ -258,14 +386,17 @@ function App() {
     });
   }
 
+  // Búsqueda local y filtrado.
   const visibleCats = useMemo(() => {
-    const source = view === "favorites" ? favorites : cats;
+    const source =
+      view === "favorites" ? favorites : cats;
+
     const terms = getSearchTerms(search);
 
     if (!terms.length) return source;
 
     return source.filter(cat => {
-      const breed = cat.breeds && cat.breeds[0];
+      const breed = cat.breeds?.[0];
 
       const searchable = normalizeText([
         breed?.name,
@@ -275,12 +406,15 @@ function App() {
         cat.id
       ].filter(Boolean).join(" "));
 
-      return terms.some(term => searchable.includes(term));
+      return terms.some(term =>
+        searchable.includes(term)
+      );
     });
   }, [cats, favorites, search, view]);
 
+  // Tarjeta individual.
   function CatCard({ cat }) {
-    const breed = cat.breeds && cat.breeds[0];
+    const breed = cat.breeds?.[0];
     const copy = getCatCopy(cat, breed);
 
     const isFavorite = favorites.some(
@@ -308,10 +442,14 @@ function App() {
             className={`fav-btn ${isFavorite ? "saved" : ""}`}
             onClick={() => toggleFavorite(cat)}
             aria-label={
-              isFavorite ? "Quitar de favoritos" : "Añadir a favoritos"
+              isFavorite
+                ? "Quitar de favoritos"
+                : "Añadir a favoritos"
             }
             title={
-              isFavorite ? "Quitar de favoritos" : "Añadir a favoritos"
+              isFavorite
+                ? "Quitar de favoritos"
+                : "Añadir a favoritos"
             }
           >
             {isFavorite ? "♥" : "♡"}
@@ -320,9 +458,14 @@ function App() {
 
         <div className="card-content">
           <div className="card-top">
-            <h3 className="cat-name">{copy.title}</h3>
+            <h3 className="cat-name">
+              {copy.title}
+            </h3>
+
             {breed && (
-              <span className="breed-tag">{breed.name}</span>
+              <span className="breed-tag">
+                {breed.name}
+              </span>
             )}
           </div>
 
@@ -338,7 +481,9 @@ function App() {
               Ver detalles →
             </button>
 
-            <span className="image-id">ID: {cat.id}</span>
+            <span className="image-id">
+              ID: {cat.id}
+            </span>
           </div>
         </div>
       </article>
@@ -358,24 +503,35 @@ function App() {
             }}
           >
             <span className="brand-mark">🐾</span>
+
             <span className="brand-name">
               Cat<span>Gallery</span>
             </span>
           </a>
 
-          <nav className="nav-links" aria-label="Navegación principal">
+          <nav
+            className="nav-links"
+            aria-label="Navegación principal"
+          >
             <button
-              className={`nav-btn ${view === "gallery" ? "active" : ""}`}
+              className={`nav-btn ${
+                view === "gallery" ? "active" : ""
+              }`}
               onClick={() => setView("gallery")}
             >
               Galería
             </button>
 
             <button
-              className={`nav-btn ${view === "favorites" ? "active" : ""}`}
+              className={`nav-btn ${
+                view === "favorites" ? "active" : ""
+              }`}
               onClick={() => setView("favorites")}
             >
-              Favoritos <span className="nav-count">{favorites.length}</span>
+              Favoritos
+              <span className="nav-count">
+                {favorites.length}
+              </span>
             </button>
           </nav>
         </div>
@@ -384,7 +540,9 @@ function App() {
       <section className="hero">
         <div className="hero-inner">
           <div>
-            <div className="eyebrow">Un universo de bigotes</div>
+            <div className="eyebrow">
+              Un universo de bigotes
+            </div>
 
             <h1>
               Pequeños felinos.<br />
@@ -398,7 +556,9 @@ function App() {
             </p>
           </div>
 
-          <div className="hero-art" aria-hidden="true">🐱</div>
+          <div className="hero-art" aria-hidden="true">
+            🐱
+          </div>
         </div>
       </section>
 
@@ -406,7 +566,9 @@ function App() {
         <div className="toolbar">
           <div>
             <h2 className="section-title">
-              {view === "favorites" ? "Tus favoritos" : "Explora la galería"}
+              {view === "favorites"
+                ? "Tus favoritos"
+                : "Explora la galería"}
             </h2>
 
             <p className="section-subtitle">
@@ -425,7 +587,9 @@ function App() {
                 type="search"
                 placeholder="Buscar raza o personalidad..."
                 value={search}
-                onChange={event => setSearch(event.target.value)}
+                onChange={event =>
+                  setSearch(event.target.value)
+                }
                 aria-label="Buscar gatos"
               />
             </label>
@@ -437,10 +601,15 @@ function App() {
                 onChange={changeBreed}
                 aria-label="Filtrar por raza"
               >
-                <option value="">Todas las razas</option>
+                <option value="">
+                  Todas las razas
+                </option>
 
                 {breeds.map(breed => (
-                  <option key={breed.id} value={breed.id}>
+                  <option
+                    key={breed.id}
+                    value={breed.id}
+                  >
                     {breed.name}
                   </option>
                 ))}
@@ -451,9 +620,12 @@ function App() {
 
         {breedError && view === "gallery" && (
           <div className="status error">
-            {breedError}
-            {" "}
-            <button className="text-action" onClick={loadBreeds}>
+            {breedError}{" "}
+
+            <button
+              className="text-action"
+              onClick={() => loadBreeds()}
+            >
               Reintentar
             </button>
           </div>
@@ -464,17 +636,25 @@ function App() {
             <div className="spinner"></div>
             Buscando gatos para ti...
           </div>
-        ) : error && view === "gallery" && cats.length === 0 ? (
+        ) : error &&
+          view === "gallery" &&
+          cats.length === 0 ? (
           <div className="status error">
             {error}
             <br /><br />
 
             <button
               className="secondary-btn"
-              onClick={() => loadCats({
-                reset: true,
-                breedIds: findBreedIds(search, breeds, selectedBreed)
-              })}
+              onClick={() =>
+                loadCats({
+                  reset: true,
+                  breedIds: findBreedIds(
+                    search,
+                    breeds,
+                    selectedBreed
+                  )
+                })
+              }
             >
               Volver a intentar
             </button>
@@ -509,9 +689,15 @@ function App() {
           </div>
         ) : (
           <>
-            <section className="gallery-grid" aria-label="Galería de gatos">
+            <section
+              className="gallery-grid"
+              aria-label="Galería de gatos"
+            >
               {visibleCats.map(cat => (
-                <CatCard key={cat.id} cat={cat} />
+                <CatCard
+                  key={cat.id}
+                  cat={cat}
+                />
               ))}
             </section>
 
@@ -519,22 +705,34 @@ function App() {
               <div className="load-area">
                 <button
                   className="primary-btn"
-                  onClick={() => loadCats({
-                    reset: false,
-                    breedIds: findBreedIds(search, breeds, selectedBreed)
-                  })}
+                  onClick={() =>
+                    loadCats({
+                      reset: false,
+                      breedIds: findBreedIds(
+                        search,
+                        breeds,
+                        selectedBreed
+                      )
+                    })
+                  }
                   disabled={loadingMore}
                 >
-                  {loadingMore ? "Cargando..." : "Cargar más gatos"}
+                  {loadingMore
+                    ? "Cargando..."
+                    : "Cargar más gatos"}
                 </button>
               </div>
             )}
           </>
         )}
 
-        {error && cats.length > 0 && view === "gallery" && (
-          <div className="status error">{error}</div>
-        )}
+        {error &&
+          cats.length > 0 &&
+          view === "gallery" && (
+            <div className="status error">
+              {error}
+            </div>
+          )}
       </main>
 
       <footer className="footer">
@@ -592,15 +790,23 @@ function App() {
                   </span>
 
                   <span className="fact">
-                    Origen: {selectedCat.breeds[0].origin || "Desconocido"}
+                    Origen: {
+                      selectedCat.breeds[0].origin ||
+                      "Desconocido"
+                    }
                   </span>
 
                   <span className="fact">
-                    Esperanza de vida: {selectedCat.breeds[0].life_span || "—"} años
+                    Esperanza de vida: {
+                      selectedCat.breeds[0].life_span || "—"
+                    } años
                   </span>
 
                   <span className="fact">
-                    Peso: {selectedCat.breeds[0].weight?.metric || "—"} kg
+                    Peso: {
+                      selectedCat.breeds[0].weight?.metric ||
+                      "—"
+                    } kg
                   </span>
                 </div>
               )}
@@ -608,9 +814,13 @@ function App() {
               <div style={{ marginTop: 22 }}>
                 <button
                   className="primary-btn"
-                  onClick={() => toggleFavorite(selectedCat)}
+                  onClick={() =>
+                    toggleFavorite(selectedCat)
+                  }
                 >
-                  {favorites.some(item => item.id === selectedCat.id)
+                  {favorites.some(
+                    item => item.id === selectedCat.id
+                  )
                     ? "♥ Quitar de favoritos"
                     : "♡ Añadir a favoritos"}
                 </button>
